@@ -77,36 +77,6 @@ class TestCleanup(unittest.TestCase):
         conn.commit()
         conn.close()
 
-    def test_safe_scope_preserves_identity_and_desktop_cookies(self) -> None:
-        with tempfile.TemporaryDirectory() as td:
-            home = Path(td)
-            self._setup_fake_home(home)
-            report = cleanup.apply_plan(
-                home,
-                "safe",
-                guard=lambda: None,
-                keychain_deleter=lambda svcs: {"unexpected": len(svcs)},
-            )
-            self.assertEqual(report["status"], "complete")
-            self.assertEqual(report["keychain_deleted"], {})
-            # Safe targets moved
-            self.assertFalse((home / ".claude/cache").exists())
-            self.assertFalse((home / ".claude/.credentials.json").exists())
-            # Full-only targets kept
-            self.assertTrue((home / "Library/Application Support/Claude/Cookies").exists())
-            self.assertTrue((home / "Library/Application Support/Claude/ant-did").exists())
-            # .claude.json dropped account keys but preserved userID/machineID/projects
-            cj = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
-            self.assertNotIn("oauthAccount", cj)
-            self.assertNotIn("cachedGrowthBookFeatures", cj)
-            self.assertEqual(cj["userID"], "a" * 64)
-            self.assertEqual(cj["machineID"], "11111111-1111-1111-1111-111111111111")
-            self.assertIn("projects", cj)
-            # Protected assets untouched
-            self.assertTrue((home / ".claude/skills/my-skill/SKILL.md").exists())
-            self.assertTrue((home / ".claude/projects/demo/chat.jsonl").exists())
-            self.assertTrue((home / ".claude/usage-data/report.json").exists())
-
     def test_full_scope_cleans_desktop_rotates_ids_and_protects_mcp(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             home = Path(td)
@@ -117,7 +87,7 @@ class TestCleanup(unittest.TestCase):
                 deleted_kc.extend(svcs)
                 return {s: 1 for s in svcs}
 
-            report = cleanup.apply_plan(home, "full", guard=lambda: None, keychain_deleter=fake_kc)
+            report = cleanup.apply_plan(home, guard=lambda: None, keychain_deleter=fake_kc)
             self.assertEqual(report["status"], "complete")
             # Desktop cookies, ant-did, HTTPStorages moved
             desk = home / "Library/Application Support/Claude"
@@ -125,6 +95,11 @@ class TestCleanup(unittest.TestCase):
             self.assertFalse((desk / "Local Storage").exists())
             self.assertFalse((desk / "ant-did").exists())
             self.assertFalse((home / "Library/HTTPStorages/com.anthropic.claudefordesktop").exists())
+            # Protected CLI assets preserved
+            self.assertTrue((home / ".claude/skills/my-skill/SKILL.md").exists())
+            self.assertTrue((home / ".claude/projects/demo/chat.jsonl").exists())
+            self.assertTrue((home / ".claude/usage-data/report.json").exists())
+            self.assertIn("projects", json.loads((home / ".claude.json").read_text(encoding="utf-8")))
             # MCP config and sessions preserved
             self.assertTrue((desk / "claude_desktop_config.json").exists())
             self.assertTrue((desk / "claude-code-sessions/s1.json").exists())
@@ -149,7 +124,7 @@ class TestCleanup(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             home = Path(td)
             self._setup_fake_home(home)
-            audit = cleanup.run_audit(home, "full")
+            audit = cleanup.run_audit(home)
             serialized = json.dumps(audit, ensure_ascii=False)
             self.assertNotIn("NEVER_PRINT_THIS", serialized)
             self.assertNotIn("sk-test-123", serialized)

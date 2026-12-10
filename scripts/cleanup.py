@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""macOS Claude 全量安全审计与两档清理脚本（不自动修改浏览器数据库）。"""
+"""macOS Claude 换号彻底清理与只读审计脚本（不自动修改浏览器数据库）。"""
 
 from __future__ import annotations
 
@@ -412,7 +412,7 @@ def generate_rotated_value(key: str, old_val: object) -> str:
     return f"anon_{secrets.token_hex(16)}"
 
 
-def build_plan(home: Path, scope: str) -> dict[str, object]:
+def build_plan(home: Path) -> dict[str, object]:
     resolved_home = home.resolve()
     move_candidates: list[Path] = []
     drop_edits: list[tuple[Path, list[str]]] = []
@@ -436,16 +436,15 @@ def build_plan(home: Path, scope: str) -> dict[str, object]:
             move_candidates.append(safe_path(resolved_home, p))
 
     # 3. Full scope extra Desktop storage & hidden dirs
-    if scope == "full":
-        for rel in FULL_MOVE_RELATIVE:
-            p = resolved_home / rel
+    for rel in FULL_MOVE_RELATIVE:
+        p = resolved_home / rel
+        if p.exists() or p.is_symlink():
+            move_candidates.append(safe_path(resolved_home, p))
+    for pattern in FULL_MOVE_GLOBS:
+        for hit in sorted(glob.glob(str(resolved_home / pattern))):
+            p = Path(hit)
             if p.exists() or p.is_symlink():
                 move_candidates.append(safe_path(resolved_home, p))
-        for pattern in FULL_MOVE_GLOBS:
-            for hit in sorted(glob.glob(str(resolved_home / pattern))):
-                p = Path(hit)
-                if p.exists() or p.is_symlink():
-                    move_candidates.append(safe_path(resolved_home, p))
 
     # 4. JSON edits (.claude.json, backups, Desktop config.json)
     json_targets: list[tuple[Path, bool]] = [(resolved_home / ".claude.json", True)]
@@ -455,9 +454,7 @@ def build_plan(home: Path, scope: str) -> dict[str, object]:
             json_targets.append((b, True))
     json_targets.append((resolved_home / "Library/Application Support/Claude/config.json", False))
 
-    drop_pool = set(ACCOUNT_CACHE_KEYS)
-    if scope == "full":
-        drop_pool.update(FULL_EXTRA_DROP_KEYS)
+    drop_pool = set(ACCOUNT_CACHE_KEYS) | set(FULL_EXTRA_DROP_KEYS)
 
     for p, allow_rotate in json_targets:
         if not p.exists():
@@ -473,7 +470,7 @@ def build_plan(home: Path, scope: str) -> dict[str, object]:
         keys_to_drop = sorted(k for k in drop_pool if k in data)
         if keys_to_drop:
             drop_edits.append((p, keys_to_drop))
-        if scope == "full" and allow_rotate:
+        if allow_rotate:
             keys_to_rotate = [k for k in IDENTITY_ROTATE_KEYS if k in data]
             if keys_to_rotate:
                 rotate_edits.append((p, keys_to_rotate))
@@ -488,10 +485,9 @@ def build_plan(home: Path, scope: str) -> dict[str, object]:
 
     # 5. Keychain
     kc_found = audit_keychain()
-    kc_to_delete = [s for s in kc_found if s in KEYCHAIN_SERVICES] if scope == "full" else []
+    kc_to_delete = [s for s in kc_found if s in KEYCHAIN_SERVICES]
 
     return {
-        "scope": scope,
         "moves": uniq_moves,
         "drop_edits": drop_edits,
         "rotate_edits": rotate_edits,
@@ -500,10 +496,10 @@ def build_plan(home: Path, scope: str) -> dict[str, object]:
     }
 
 
-def apply_plan(home: Path, scope: str, guard=check_processes, keychain_deleter=delete_keychain_services) -> dict[str, object]:
+def apply_plan(home: Path, guard=check_processes, keychain_deleter=delete_keychain_services) -> dict[str, object]:
     guard()
     resolved_home = home.resolve()
-    plan = build_plan(resolved_home, scope)
+    plan = build_plan(resolved_home)
     moves: list[Path] = plan["moves"]
     drop_edits: list[tuple[Path, list[str]]] = plan["drop_edits"]
     rotate_edits: list[tuple[Path, list[str]]] = plan["rotate_edits"]
@@ -513,7 +509,7 @@ def apply_plan(home: Path, scope: str, guard=check_processes, keychain_deleter=d
     sources = list(dict.fromkeys(moves + edit_paths))
 
     if not sources and not kc_to_delete:
-        return {"status": "nothing-to-do", "scope": scope}
+        return {"status": "nothing-to-do"}
 
     snapshots = {p: inventory(p) for p in sources}
     total_size = sum(
@@ -532,7 +528,6 @@ def apply_plan(home: Path, scope: str, guard=check_processes, keychain_deleter=d
 
     report: dict[str, object] = {
         "status": "backing-up",
-        "scope": scope,
         "backup_dir": str(backup_dir),
         "trash_dir": str(trash_dir),
         "moved": [],
@@ -622,14 +617,13 @@ def apply_plan(home: Path, scope: str, guard=check_processes, keychain_deleter=d
     return report
 
 
-def run_audit(home: Path, scope: str) -> dict[str, object]:
+def run_audit(home: Path) -> dict[str, object]:
     resolved_home = home.resolve()
-    plan = build_plan(resolved_home, scope)
+    plan = build_plan(resolved_home)
     skill_root = Path(__file__).resolve().parent.parent
     dmg_path = skill_root / "assets" / "Claude-NetGuard-v2.0.4-macOS-Universal.dmg"
     return {
         "mode": "audit",
-        "scope": scope,
         "running_under_claude_code": running_under_claude(),
         "move_candidates": [str(p.relative_to(resolved_home)) for p in plan["moves"]],
         "json_drop_candidates": [
@@ -654,17 +648,16 @@ def run_audit(home: Path, scope: str) -> dict[str, object]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="macOS Claude 全量安全审计与两档清理脚本")
+    parser = argparse.ArgumentParser(description="macOS Claude 换号彻底清理与只读审计脚本")
     parser.add_argument("--audit", action="store_true", help="仅做只读审计（默认行为）")
-    parser.add_argument("--scope", choices=["safe", "full"], default="full", help="清理档位：safe（温和清）或 full（换号彻底清）")
-    parser.add_argument("--apply", action="store_true", help="先备份后执行清理（需在真实终端手打 CONFIRM）")
+    parser.add_argument("--apply", action="store_true", help="先备份后执行换号彻底清理（需在真实终端手打 CONFIRM）")
     args = parser.parse_args()
 
     if sys.platform != "darwin":
         parser.error("仅支持 macOS；未执行任何操作。")
 
     home = Path.home().resolve()
-    audit_report = run_audit(home, args.scope)
+    audit_report = run_audit(home)
     print(json.dumps(audit_report, ensure_ascii=False, indent=2))
 
     if not args.apply or args.audit:
@@ -674,17 +667,15 @@ def main() -> None:
     if not sys.stdin.isatty():
         raise RuntimeError("执行 --apply 需要真实终端交互，不接受管道确认。")
 
-    print("\n--- 清理前确认 ---")
-    print(f"档位: {args.scope}")
+    print("\n--- 换号彻底清理前确认 ---")
     print("• 所有变更项会先做 SHA-256 备份到 ~/ClaudeBackups/，移除项移入 ~/.Trash/。")
     print("• 对话历史、CLAUDE.md、Skills、Hooks、MCP 与项目代码完全保留。")
-    if args.scope == "full":
-        print("• full 档位会退出 CLI/Desktop 登录态、轮换 userID/machineID 并删除 3 条 Claude 登录钥匙串。")
+    print("• 本次将退出 CLI/Desktop 登录态、清 Desktop Cookie/存储/设备记录、轮换 userID/machineID 并删除 3 条 Claude 登录钥匙串。")
     if input("确认按上述清单执行，请输入 CONFIRM：").strip() != "CONFIRM":
         print("已取消，未修改任何数据。")
         return
 
-    result = apply_plan(home, args.scope)
+    result = apply_plan(home)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
