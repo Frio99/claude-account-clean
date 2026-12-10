@@ -50,7 +50,7 @@ python3 scripts/cleanup.py --audit
 - 定向清理 Claude Desktop 的 `Cookies`、`Local Storage`、`Session Storage`、`IndexedDB`、`Network`、`Preferences`、`TransportSecurity`、`WebStorage`、`DIPS`、`ant-did`、`ant-device-registry.json`、`config.json` 账号键，以及 `Claude-3p`、`HTTPStorages`、`WebKit`、`ByHost/*.plist`、`.plist`、`savedState`（**100% 保留 `claude_desktop_config.json` 与本地会话**）；
 - 删除 macOS 登录钥匙串中的 `Claude Code-credentials`、`Claude Safe Storage`、`Claude Code-write-check`（绝不读取其密码值）。
 
-请用户先正常退出 Claude Desktop 和所有运行中的 Claude Code 进程（脚本检测到残留进程会自动停止，绝不强杀），然后在真实终端运行（**禁止用管道 `echo 确认 | ...` 绕过人工确认**）：
+请用户先正常退出 Claude Desktop、Claude Code 进程，**以及 Chrome / Edge / Arc / Brave**（如果浏览器已退出，脚本会自动备份并精准清理 5 个目标域名的 Cookies 与 IndexedDB，绝不碰书签/密码和其他网站；未退出则安全跳过不强杀），然后在真实终端运行（**禁止用管道 `echo 确认 | ...` 绕过人工确认**）：
 
 ```bash
 python3 scripts/cleanup.py --apply
@@ -58,11 +58,11 @@ python3 scripts/cleanup.py --apply
 
 用户在终端输入 `确认` 后执行备份与清理。结束后向用户汇报备份目录、废纸篓批次路径、已清理/轮换项以及任何失败或跳过项。
 
-### 第 3 步：引导完成浏览器与周边手动收尾
+### 第 3 步：浏览器 LocalStorage / Safari 与周边轻补刀
 
-Python 脚本**故意不直接改写浏览器 SQLite / LevelDB 数据库**（防止损坏其他站点登录态）。根据第 1 步审计出的本机实际命中的浏览器与 Profile，阅读 [`references/browser-cleanup.md`](references/browser-cleanup.md) 并给出针对性的分步指引：
-- 清理 `claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com` 的站点数据；
-- 换新号强烈建议直接新建一个全新的独立 Chrome / Edge Profile；
+已退出的 Chrome / Edge / Arc / Brave 的目标域名 Cookies 与 IndexedDB 已由脚本自动清理完毕（收藏夹、密码与其他网站 100% 保留）。阅读 [`references/browser-cleanup.md`](references/browser-cleanup.md) 提醒用户仅补清脚本无法触及的两处：
+- 如需连带清理 `LocalStorage` 或当时浏览器未退出被跳过，打开 `chrome://settings/content/all` 搜索并删除 `claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com`（**无需新建 Profile，不伤收藏夹**）；
+- 如用过 Safari，在 Safari 设置 → 隐私 → 管理网站数据中删除上述域名；
 - 若审计到 `.zshrc` 环境变量或 VS Code / Cursor / OpenBot 等插件授权，一并提醒退出或清理。
 
 ### 第 4 步：复查、换号前体检与引导安装断网保护（Claude NetGuard）

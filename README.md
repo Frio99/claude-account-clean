@@ -10,7 +10,8 @@
 - **一键换号彻底清**：
   - 清理 Claude Code 缓存、日志、CLI 凭证和 `~/.claude.json`（含滚动备份）里 27 个账号/隐藏缓存字段，并轮换 `userID`/`machineID`/`anonymousId`；
   - 定向清理 Claude Desktop 的 `Cookies`、`Local Storage`、`Session Storage`、`IndexedDB`、`ant-did`、`ant-device-registry.json` 及隐藏系统目录（`HTTPStorages`、`WebKit`、`ByHost`、`Claude-3p`），同时 **100% 保留 `claude_desktop_config.json` MCP 配置和本地会话**；
-  - 自动清理 macOS 登录钥匙串里的 3 条 Claude 凭据（`Claude Code-credentials`、`Claude Safe Storage`、`Claude Code-write-check`）。
+  - 自动清理 macOS 登录钥匙串里的 3 条 Claude 凭据（`Claude Code-credentials`、`Claude Safe Storage`、`Claude Code-write-check`）；
+  - **自动精准清理已退出浏览器的目标 Cookies 与 IndexedDB**：退出 Chrome / Edge / Arc / Brave 后，脚本自动备份并只删 `claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com` 对应数据，**书签/收藏夹、密码和其他网站登录态 100% 保留**。
 - **安全可回滚**：写入前先做 SHA-256 完整备份到 `~/ClaudeBackups/`（权限 `0700`），移除项只进入时间戳废纸篓，绝不直接 `rm -rf`，且必须在真实终端输入 `确认` 才执行。
 - **内置断网保护安装包**：`assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg`（Universal 通用版，含图形化安装器与一键卸载器），清完环境后可直接引导安装，防止代理抖动或电脑唤醒瞬间泄露真实 IP。
 
@@ -66,7 +67,7 @@ python3 -m unittest discover -s tests -v
 ## 边界说明
 
 - 本工具仅整理本机数据与协助搭建防漏环境，不能解除平台已生效的账号封禁，也无法重置受 Apple 签名保护的硬件安全区密钥。
-- 浏览器站点数据采用只读盘点 + 原生设置指引，不强改浏览器 SQLite/LevelDB，避免损坏其他网站数据。
+- 已退出的 Chrome / Edge / Arc / Brave 会自动精准清理目标域名的 Cookies 与 IndexedDB（先备份、逐条校验不误删其他网站，不碰书签与密码）；LocalStorage 和 Safari 提供分步补清指引。
 
 ## 用完即走
 

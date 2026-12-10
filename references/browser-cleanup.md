@@ -1,6 +1,8 @@
 # 浏览器与周边客户端精准清理指南（macOS）
 
-为了避免直接改写浏览器底层 SQLite / LevelDB 导致书签、密码或其他网站登录态损坏，浏览器部分由脚本负责**自动只读盘点**，再按本机实际命中的浏览器与配置文件执行原生清理。
+只要在执行 `python3 scripts/cleanup.py --apply` 前先退出 Chrome / Edge / Arc / Brave，脚本会**先完整备份、再精准删除以下 5 个域名的 Cookies 与 IndexedDB**（绝对不碰书签/收藏夹、密码、历史记录和其他任何网站）。
+
+下面步骤仅用于补清 **LocalStorage / Service Worker**（或浏览器当时未退出被跳过的情况）以及 **Safari**。
 
 ---
 
@@ -36,8 +38,8 @@
 4. **检查 Claude 官方扩展**：
    - 打开 `chrome://extensions`，查看是否安装了 Claude 扩展（已知官方扩展 ID：`fcoeoabgfenejglbffodgkkbkcdhcgfn`）。
    - 如果换新号，建议先移除扩展或等清完后再重装。
-5. **换新号最佳实践（比清旧资料更彻底）**：
-   - 点 Chrome 右上角头像 → **添加**，直接为新 Claude 账号新建一个**全新的独立 Profile**，避免旧 Profile 里残留的 Service Worker、字体/插件指纹和历史缓存关联。
+5. **无需新建 Chrome Profile**：
+   - 在 `chrome://settings/content/all` 里删完上述 5 个域名后，原地继续使用原 Profile 即可，完全不影响你的收藏夹/书签、已存密码和常用扩展。
 
 ### 2. Edge / Arc / Brave（Chromium 内核）
 

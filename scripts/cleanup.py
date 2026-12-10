@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""macOS Claude 换号彻底清理与只读审计脚本（不自动修改浏览器数据库）。"""
+"""macOS Claude 换号彻底清理与只读审计脚本（支持关闭浏览器后精准清理目标域名 Cookies 与 IndexedDB，不碰书签和密码）。"""
 
 from __future__ import annotations
 
@@ -363,6 +363,148 @@ def audit_browsers(home: Path) -> dict[str, object]:
     return findings
 
 
+
+
+CHROMIUM_PROC_NAMES = {
+    "Google Chrome": "google chrome",
+    "Microsoft Edge": "microsoft edge",
+    "Arc": "arc",
+    "Brave": "brave browser",
+}
+
+
+def running_chromium_browsers() -> set[str]:
+    r = subprocess.run(["ps", "-axo", "comm="], capture_output=True, text=True, check=False)
+    low_lines = [line.strip().lower() for line in r.stdout.splitlines()]
+    active: set[str] = set()
+    for bname, marker in CHROMIUM_PROC_NAMES.items():
+        if any(marker in line for line in low_lines):
+            active.add(bname)
+    return active
+
+
+def clean_chromium_browsers(
+    home: Path,
+    backup_dir: Path,
+    trash_dir: Path,
+    running_browsers: set[str] | None = None,
+) -> dict[str, object]:
+    """Safely clean ONLY target-domain Cookies rows and IndexedDB dirs for closed Chromium browsers.
+    Never touches Bookmarks, History, Login Data, or any non-target site cookies.
+    """
+    resolved_home = home.resolve()
+    active = running_chromium_browsers() if running_browsers is None else running_browsers
+    result: dict[str, object] = {"cleaned": [], "skipped_running": []}
+
+    for browser_name, rel_root in CHROMIUM_BROWSERS:
+        root = resolved_home / rel_root
+        if not root.is_dir():
+            continue
+        profiles = [
+            p for p in sorted(root.iterdir())
+            if p.is_dir() and (p.name == "Default" or p.name.startswith("Profile "))
+        ]
+        if not profiles:
+            continue
+
+        if browser_name in active:
+            result["skipped_running"].append(browser_name)
+            continue
+
+        for prof in profiles:
+            prof_report: dict[str, object] = {
+                "browser": browser_name,
+                "profile": prof.name,
+                "cookies_deleted": {},
+                "indexeddb_moved": [],
+            }
+            # 1. Targeted SQLite Cookie deletion with backup & non-target row count integrity check
+            for cookie_rel in ("Cookies", "Network/Cookies"):
+                db_path = prof / cookie_rel
+                if not db_path.is_file() or db_path.is_symlink():
+                    continue
+                safe_path(resolved_home, db_path)
+                try:
+                    # Check if any target cookies exist first
+                    conn = sqlite3.connect(db_path, timeout=1.0)
+                    try:
+                        cur = conn.cursor()
+                        counts: dict[str, int] = {}
+                        for dom in TARGET_DOMAINS:
+                            cur.execute(
+                                "SELECT COUNT(*) FROM cookies WHERE host_key = ? OR host_key LIKE ?",
+                                (dom, f"%.{dom}"),
+                            )
+                            c = int(cur.fetchone()[0])
+                            if c > 0:
+                                counts[dom] = c
+                        if not counts:
+                            break
+                        total_before = int(cur.execute("SELECT COUNT(*) FROM cookies").fetchone()[0])
+                        target_total = sum(counts.values())
+                    finally:
+                        conn.close()
+
+                    # Backup Cookies DB (+ journal/wal if present) before mutating
+                    rel_db = db_path.relative_to(resolved_home)
+                    dst_bk = backup_dir / rel_db
+                    dst_bk.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(db_path, dst_bk)
+                    for suffix in ("-journal", "-wal", "-shm"):
+                        sib = Path(str(db_path) + suffix)
+                        if sib.is_file() and not sib.is_symlink():
+                            shutil.copy2(sib, Path(str(dst_bk) + suffix))
+
+                    # Delete only target domains inside a single transaction
+                    conn = sqlite3.connect(db_path, timeout=1.0)
+                    try:
+                        cur = conn.cursor()
+                        where_parts = []
+                        params: list[str] = []
+                        for dom in TARGET_DOMAINS:
+                            where_parts.append("(host_key = ? OR host_key LIKE ?)")
+                            params.extend([dom, f"%.{dom}"])
+                        cur.execute("DELETE FROM cookies WHERE " + " OR ".join(where_parts), params)
+                        total_after = int(cur.execute("SELECT COUNT(*) FROM cookies").fetchone()[0])
+                        if total_before - total_after != target_total:
+                            conn.rollback()
+                            raise RuntimeError(f"Cookie 行数校验异常，已回滚: {db_path}")
+                        conn.commit()
+                    finally:
+                        conn.close()
+                    prof_report["cookies_deleted"] = counts
+                except sqlite3.OperationalError:
+                    prof_report["cookie_note"] = "Cookies 数据库被锁定，已跳过"
+                break
+
+            # 2. Move ONLY exact target-domain IndexedDB folders (backup + trash)
+            idb_dir = prof / "IndexedDB"
+            if idb_dir.is_dir() and not idb_dir.is_symlink():
+                for child in sorted(idb_dir.iterdir()):
+                    if child.is_symlink() or not matches_target_domain(child.name):
+                        continue
+                    safe_path(resolved_home, child)
+                    rel_child = child.relative_to(resolved_home)
+                    snap = inventory(child)
+                    dst_bk = backup_dir / rel_child
+                    dst_bk.parent.mkdir(parents=True, exist_ok=True)
+                    if child.is_dir():
+                        shutil.copytree(child, dst_bk)
+                    else:
+                        shutil.copy2(child, dst_bk)
+                    if inventory(dst_bk) != snap:
+                        raise RuntimeError(f"IndexedDB 备份校验失败: {child}")
+                    trash_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
+                    dst_tr = trash_dir / rel_child
+                    dst_tr.parent.mkdir(parents=True, exist_ok=True)
+                    os.rename(child, dst_tr)
+                    prof_report["indexeddb_moved"].append(child.name)
+
+            if prof_report["cookies_deleted"] or prof_report["indexeddb_moved"] or "cookie_note" in prof_report:
+                result["cleaned"].append(prof_report)
+    return result
+
+
 def audit_shell_env(home: Path) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     for rc in SHELL_RC_FILES:
@@ -496,7 +638,7 @@ def build_plan(home: Path) -> dict[str, object]:
     }
 
 
-def apply_plan(home: Path, guard=check_processes, keychain_deleter=delete_keychain_services) -> dict[str, object]:
+def apply_plan(home: Path, guard=check_processes, keychain_deleter=delete_keychain_services, running_browsers: set[str] | None = None) -> dict[str, object]:
     guard()
     resolved_home = home.resolve()
     plan = build_plan(resolved_home)
@@ -508,7 +650,9 @@ def apply_plan(home: Path, guard=check_processes, keychain_deleter=delete_keycha
     edit_paths = [p for p, _ in drop_edits] + [p for p, _ in rotate_edits]
     sources = list(dict.fromkeys(moves + edit_paths))
 
-    if not sources and not kc_to_delete:
+    browser_audit = audit_browsers(resolved_home)
+    has_browser_targets = any(e.get("cookies") or e.get("indexeddb_hits") for e in browser_audit.get("chromium", []))
+    if not sources and not kc_to_delete and not has_browser_targets:
         return {"status": "nothing-to-do"}
 
     snapshots = {p: inventory(p) for p in sources}
@@ -534,6 +678,7 @@ def apply_plan(home: Path, guard=check_processes, keychain_deleter=delete_keycha
         "json_dropped": [],
         "json_rotated": [],
         "keychain_deleted": {},
+        "browsers_cleaned": {},
     }
     report_path = backup_dir / "report.json"
 
@@ -601,10 +746,16 @@ def apply_plan(home: Path, guard=check_processes, keychain_deleter=delete_keycha
                 report["json_rotated"].append({"path": str(p.relative_to(resolved_home)), "keys": rotated})
             write_json_atomic(report_path, report)
 
-        # 5. Delete whitelisted Keychain items (full scope only)
+        # 5. Delete whitelisted Keychain items
         if kc_to_delete:
             report["keychain_deleted"] = keychain_deleter(kc_to_delete)
             write_json_atomic(report_path, report)
+
+        # 6. Targeted cleanup of closed Chromium browsers (Cookies + IndexedDB only; bookmarks/passwords untouched)
+        report["browsers_cleaned"] = clean_chromium_browsers(
+            resolved_home, backup_dir, trash_dir, running_browsers=running_browsers
+        )
+        write_json_atomic(report_path, report)
 
         report["status"] = "complete"
     except Exception as exc:
@@ -642,7 +793,7 @@ def run_audit(home: Path) -> dict[str, object]:
         "bundled_netguard_dmg": str(dmg_path) if dmg_path.exists() else None,
         "limitations": [
             "受 Apple 签名保护的硬件密钥（如 Q6L2SF6YDW.com.anthropic.claude.hwkey）无法由外部脚本重置",
-            "浏览器数据采用只读盘点，请按 references/browser-cleanup.md 在浏览器原生设置中按域名清理",
+            "关闭 Chrome/Edge/Arc/Brave 后，脚本会自动定向清理 5 个目标域名的 Cookies 与 IndexedDB（绝不碰书签、密码和其他网站）；LocalStorage 与 Safari 请按 references/browser-cleanup.md 快速补清",
         ],
     }
 
@@ -670,7 +821,8 @@ def main() -> None:
     print("\n--- 换号彻底清理前确认 ---")
     print("• 所有变更项会先做 SHA-256 备份到 ~/ClaudeBackups/，移除项移入 ~/.Trash/。")
     print("• 对话历史、CLAUDE.md、Skills、Hooks、MCP 与项目代码完全保留。")
-    print("• 本次将退出 CLI/Desktop 登录态、清 Desktop Cookie/存储/设备记录、轮换 userID/machineID 并删除 3 条 Claude 登录钥匙串。")
+    print("• 本次将退出 CLI/Desktop 登录态、清 Desktop Cookie/存储/设备记录、轮换 userID/machineID、删除 3 条 Claude 登录钥匙串。")
+    print("• 已退出的 Chrome/Edge/Arc/Brave 会自动定向删除 claude/anthropic/stripe/link 的 Cookies 与 IndexedDB（书签、密码和其他网站 100% 保留）。")
     if input("确认按上述清单执行，请输入 确认：").strip() not in ("确认", "CONFIRM"):
         print("已取消，未修改任何数据。")
         return

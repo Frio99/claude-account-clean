@@ -76,6 +76,11 @@ class TestCleanup(unittest.TestCase):
         conn.execute("INSERT INTO cookies VALUES ('.github.com', 'logged_in', '1')")
         conn.commit()
         conn.close()
+        (prof / "Bookmarks").write_text('{"roots":{"bookmark_bar":{"name":"我的收藏夹"}}}', encoding="utf-8")
+        (prof / "IndexedDB/https_claude.ai_0.indexeddb.leveldb").mkdir(parents=True)
+        (prof / "IndexedDB/https_claude.ai_0.indexeddb.leveldb/000001.ldb").write_bytes(b"idb")
+        (prof / "IndexedDB/https_www.oklink.com_0.indexeddb.leveldb").mkdir(parents=True)
+        (prof / "IndexedDB/https_www.oklink.com_0.indexeddb.leveldb/000001.ldb").write_bytes(b"keep-oklink")
 
     def test_full_scope_cleans_desktop_rotates_ids_and_protects_mcp(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -87,7 +92,7 @@ class TestCleanup(unittest.TestCase):
                 deleted_kc.extend(svcs)
                 return {s: 1 for s in svcs}
 
-            report = cleanup.apply_plan(home, guard=lambda: None, keychain_deleter=fake_kc)
+            report = cleanup.apply_plan(home, guard=lambda: None, keychain_deleter=fake_kc, running_browsers=set())
             self.assertEqual(report["status"], "complete")
             # Desktop cookies, ant-did, HTTPStorages moved
             desk = home / "Library/Application Support/Claude"
@@ -119,6 +124,15 @@ class TestCleanup(unittest.TestCase):
             bdir = Path(report["backup_dir"])
             self.assertTrue((bdir / "hashes.json").is_file())
             self.assertTrue((bdir / "report.json").is_file())
+            # Browser targeted cleanup: target cookies & claude IndexedDB cleaned, Bookmarks & github.com & oklink.com untouched!
+            prof = home / "Library/Application Support/Google/Chrome/Profile 1"
+            self.assertEqual((prof / "Bookmarks").read_text(encoding="utf-8"), '{"roots":{"bookmark_bar":{"name":"我的收藏夹"}}}')
+            self.assertFalse((prof / "IndexedDB/https_claude.ai_0.indexeddb.leveldb").exists())
+            self.assertTrue((prof / "IndexedDB/https_www.oklink.com_0.indexeddb.leveldb").exists())
+            conn = sqlite3.connect(prof / "Cookies")
+            rem_hosts = [r[0] for r in conn.execute("SELECT host_key FROM cookies").fetchall()]
+            conn.close()
+            self.assertEqual(rem_hosts, [".github.com"])
 
     def test_audit_browser_and_env_never_leaks_secrets(self) -> None:
         with tempfile.TemporaryDirectory() as td:
