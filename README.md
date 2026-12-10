@@ -1,0 +1,71 @@
+# claude-account-clean
+
+面向 macOS 的 **Claude 全量安全清理 Skill**（附带 `Claude NetGuard v2.0.4` 断网保护安装包）。
+
+专为「换号清场 / 账号受限后整理本机环境 / 登录排障」设计，同时严格保护你的对话历史、`CLAUDE.md`、Skills、Hooks、MCP 配置和项目代码。
+
+## 核心特性
+
+- **默认只读审计（零改动）**：一键盘点 Claude Code、Claude Desktop、macOS 登录钥匙串、全浏览器（Chrome 多 Profile / Edge / Arc / Brave / Safari）、Shell 环境变量和 IDE 插件，绝不打印任何 Token 或 Cookie 值。
+- **两档清理模式**：
+  - `safe`（温和清）：清缓存、日志、CLI 凭证和 `~/.claude.json` 中 27 个账号/隐藏缓存字段。
+  - `full`（换号彻底清）：额外轮换 `userID`/`machineID`/`anonymousId`（含滚动备份）、定向清理 Desktop 的 `Cookies`/`Local Storage`/`IndexedDB`/`ant-did`/`HTTPStorages`/`WebKit`/`ByHost`，并清理 macOS 登录钥匙串中的 Claude 凭据（保留 `claude_desktop_config.json` MCP 配置与会话）。
+- **安全可回滚**：写入前先做 SHA-256 完整备份到 `~/ClaudeBackups/`（权限 `0700`），移除项只进入时间戳废纸篓，绝不直接 `rm -rf`，且必须在真实终端手打 `CONFIRM` 才执行。
+- **内置断网保护安装包**：`assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg`（Universal 通用版，含图形化安装器与一键卸载器），清完环境后可直接引导安装，防止代理抖动或电脑唤醒瞬间泄露真实 IP。
+
+## 目录结构
+
+```text
+claude-account-clean/
+├── SKILL.md                                           # Agent 主指令
+├── README.md                                          # 使用说明
+├── scripts/
+│   └── cleanup.py                                     # macOS 只读审计与两档安全清理脚本
+├── references/
+│   ├── browser-cleanup.md                             # 全浏览器（含 Stripe Link）定向清理指南
+│   └── post-clean-checklist.md                        # 复查、4 项网络自检与 NetGuard 安装引导
+├── assets/
+│   └── Claude-NetGuard-v2.0.4-macOS-Universal.dmg     # 断网保护安装包（含卸载器）
+└── tests/
+    └── test_cleanup.py                                # 自动化单元测试
+```
+
+## 安装与使用
+
+### 方式 1：一行命令安装 Skill（推荐）
+```bash
+npx skills add Frio99/claude-account-clean
+```
+
+安装完成后，在 Codex、Gemini 或其他 AI 助手里直接说：
+
+> 用 `claude-account-clean` 帮我盘点并清理本机 Claude 残留，清完引导我安装断网保护。
+
+*(注意：不要用正在运行中的 Claude Code 自己清理自己，请切换到 Codex、Gemini 或直接打开 macOS 终端操作。)*
+
+### 方式 2：直接在 macOS 终端运行脚本
+
+```bash
+# 1. 只读盘点（零改动，先看清单）
+python3 scripts/cleanup.py --audit
+
+# 2. 温和清理（需在终端输入 CONFIRM）
+python3 scripts/cleanup.py --scope safe --apply
+
+# 3. 换号彻底清理（需在终端输入 CONFIRM）
+python3 scripts/cleanup.py --scope full --apply
+
+# 4. 打开内置断网保护工具安装包
+open assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg
+```
+
+## 运行单元测试
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## 边界说明
+
+- 本工具仅整理本机数据与协助搭建防漏环境，不能解除平台已生效的账号封禁，也无法重置受 Apple 签名保护的硬件安全区密钥。
+- 浏览器站点数据采用只读盘点 + 原生设置指引，不强改浏览器 SQLite/LevelDB，避免损坏其他网站数据。
