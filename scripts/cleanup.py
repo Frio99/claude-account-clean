@@ -650,7 +650,7 @@ def run_audit(home: Path) -> dict[str, object]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="macOS Claude 换号彻底清理与只读审计脚本")
     parser.add_argument("--audit", action="store_true", help="仅做只读审计（默认行为）")
-    parser.add_argument("--apply", action="store_true", help="先备份后执行换号彻底清理（需在真实终端手打 CONFIRM）")
+    parser.add_argument("--apply", action="store_true", help="先备份后执行换号彻底清理（需在真实终端输入「确认」）")
     args = parser.parse_args()
 
     if sys.platform != "darwin":
@@ -671,7 +671,7 @@ def main() -> None:
     print("• 所有变更项会先做 SHA-256 备份到 ~/ClaudeBackups/，移除项移入 ~/.Trash/。")
     print("• 对话历史、CLAUDE.md、Skills、Hooks、MCP 与项目代码完全保留。")
     print("• 本次将退出 CLI/Desktop 登录态、清 Desktop Cookie/存储/设备记录、轮换 userID/machineID 并删除 3 条 Claude 登录钥匙串。")
-    if input("确认按上述清单执行，请输入 CONFIRM：").strip() != "CONFIRM":
+    if input("确认按上述清单执行，请输入 确认：").strip() not in ("确认", "CONFIRM"):
         print("已取消，未修改任何数据。")
         return
 

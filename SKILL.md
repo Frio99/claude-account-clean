@@ -50,13 +50,13 @@ python3 scripts/cleanup.py --audit
 - 定向清理 Claude Desktop 的 `Cookies`、`Local Storage`、`Session Storage`、`IndexedDB`、`Network`、`Preferences`、`TransportSecurity`、`WebStorage`、`DIPS`、`ant-did`、`ant-device-registry.json`、`config.json` 账号键，以及 `Claude-3p`、`HTTPStorages`、`WebKit`、`ByHost/*.plist`、`.plist`、`savedState`（**100% 保留 `claude_desktop_config.json` 与本地会话**）；
 - 删除 macOS 登录钥匙串中的 `Claude Code-credentials`、`Claude Safe Storage`、`Claude Code-write-check`（绝不读取其密码值）。
 
-请用户先正常退出 Claude Desktop 和所有运行中的 Claude Code 进程（脚本检测到残留进程会自动停止，绝不强杀），然后在真实终端运行（**禁止用管道 `echo CONFIRM | ...` 绕过人工确认**）：
+请用户先正常退出 Claude Desktop 和所有运行中的 Claude Code 进程（脚本检测到残留进程会自动停止，绝不强杀），然后在真实终端运行（**禁止用管道 `echo 确认 | ...` 绕过人工确认**）：
 
 ```bash
 python3 scripts/cleanup.py --apply
 ```
 
-用户在终端手打 `CONFIRM` 后执行备份与清理。结束后向用户汇报备份目录、废纸篓批次路径、已清理/轮换项以及任何失败或跳过项。
+用户在终端输入 `确认` 后执行备份与清理。结束后向用户汇报备份目录、废纸篓批次路径、已清理/轮换项以及任何失败或跳过项。
 
 ### 第 3 步：引导完成浏览器与周边手动收尾
 

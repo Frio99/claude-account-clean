@@ -11,7 +11,7 @@
   - 清理 Claude Code 缓存、日志、CLI 凭证和 `~/.claude.json`（含滚动备份）里 27 个账号/隐藏缓存字段，并轮换 `userID`/`machineID`/`anonymousId`；
   - 定向清理 Claude Desktop 的 `Cookies`、`Local Storage`、`Session Storage`、`IndexedDB`、`ant-did`、`ant-device-registry.json` 及隐藏系统目录（`HTTPStorages`、`WebKit`、`ByHost`、`Claude-3p`），同时 **100% 保留 `claude_desktop_config.json` MCP 配置和本地会话**；
   - 自动清理 macOS 登录钥匙串里的 3 条 Claude 凭据（`Claude Code-credentials`、`Claude Safe Storage`、`Claude Code-write-check`）。
-- **安全可回滚**：写入前先做 SHA-256 完整备份到 `~/ClaudeBackups/`（权限 `0700`），移除项只进入时间戳废纸篓，绝不直接 `rm -rf`，且必须在真实终端手打 `CONFIRM` 才执行。
+- **安全可回滚**：写入前先做 SHA-256 完整备份到 `~/ClaudeBackups/`（权限 `0700`），移除项只进入时间戳废纸篓，绝不直接 `rm -rf`，且必须在真实终端输入 `确认` 才执行。
 - **内置断网保护安装包**：`assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg`（Universal 通用版，含图形化安装器与一键卸载器），清完环境后可直接引导安装，防止代理抖动或电脑唤醒瞬间泄露真实 IP。
 
 ## 目录结构
@@ -50,7 +50,7 @@ npx skills add Frio99/claude-account-clean
 # 1. 只读盘点（零改动，先看清单）
 python3 scripts/cleanup.py --audit
 
-# 2. 执行换号彻底清理（需在终端输入 CONFIRM）
+# 2. 执行换号彻底清理（需在终端输入 确认）
 python3 scripts/cleanup.py --apply
 
 # 3. 打开内置断网保护工具安装包
