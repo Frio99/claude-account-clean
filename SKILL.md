@@ -88,3 +88,11 @@ Python 脚本**故意不直接改写浏览器 SQLite / LevelDB 数据库**（防
    - 向用户说明它的作用：**在代理断线、节点漂移或 Mac 休眠唤醒的那 1～2 秒自动阻断 Claude 流量，防止国内真实 IP 裸奔泄露**。
    - 用户同意后，运行 `open "assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg"` 打开镜像，引导其双击安装器完成安装，并提醒若以后不需要，直接双击镜像里的「卸载 Claude NetGuard.app」即可干净卸载。
 4. **提醒后续销毁备份**：新号正常稳定使用后，提醒用户自行删掉 `~/ClaudeBackups/claude-account-clean-*` 并清空废纸篓，避免旧凭据长期留在磁盘。
+
+### 第 6 步：用完即走（可选移除本 Skill）
+
+本 Skill 属于一次性清理工具，全部清理、复查与断网保护安装完成后即可移除，避免常驻占用 AI 上下文（菜单栏里的 `Claude NetGuard` 会继续保留运行）：
+
+```bash
+npx skills remove claude-account-clean
+```

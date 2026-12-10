@@ -69,3 +69,11 @@ python3 -m unittest discover -s tests -v
 
 - 本工具仅整理本机数据与协助搭建防漏环境，不能解除平台已生效的账号封禁，也无法重置受 Apple 签名保护的硬件安全区密钥。
 - 浏览器站点数据采用只读盘点 + 原生设置指引，不强改浏览器 SQLite/LevelDB，避免损坏其他网站数据。
+
+## 用完即走
+
+本 Skill 属于一次性清理工具，清完旧号残留并装好断网保护后，可以直接卸载本 Skill，不占日常 AI 上下文（已安装的 `Claude NetGuard` 断网保护会继续独立运行）：
+
+```bash
+npx skills remove claude-account-clean
+```
