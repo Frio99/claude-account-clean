@@ -7,6 +7,12 @@ description: 在 macOS 上做 Claude 换号彻底清场：先只读盘点、再�
 
 本 Skill 专用于 macOS 上**换新 Claude 账号前的彻底清场**，只保留一套完整的彻底清理流程（先只读盘点、确认后先备份再清理）；另外**可选随附** `Claude NetGuard v2.0.4` 断网保护安装包，用户按需决定是否安装。
 
+## 沟通原则（非常重要：全程说人话）
+
+面向用户汇报和引导时，**一律用普通人一眼能看懂的大白话**，严禁把脚本输出的原始 JSON、一长串隐藏路径（如 `HTTPStorages`、`ByHost`、`DIPS`、`Trust Tokens`、`ant-did`、`SHA-256`、`IndexedDB`、`LocalStorage`、`27 个键名`）直接甩给用户：
+- 汇报盘点结果时，直接按「**查到了哪些旧账号残留**」+「**哪些重要东西完全不会动**」两块，用简短白话总结（例如：“查到电脑上还留着旧号登录记录、桌面端缓存、3 条系统钥匙串记录，以及 Chrome 里残留的网站登录数据”）。
+- 只有用户主动追问技术细节时，才展开具体文件路径或技术名词。
+
 ## 绝对边界与保护原则
 
 1. **绝不删除或修改个人资产**：
@@ -27,59 +33,65 @@ description: 在 macOS 上做 Claude 换号彻底清场：先只读盘点、再�
 
 ### 第 1 步：只读盘点（默认零改动）
 
-先运行只读审计，不修改任何文件，向用户展示本机真实存在的残留清单：
+先运行只读扫描（不会修改任何文件），再**把结果翻译成通俗白话**列给用户看：
 
 ```bash
 python3 scripts/cleanup.py --audit
 ```
 
-审计会自动覆盖以下 6 块并输出结构化报告（仅输出路径、键名、数量和条目名，不输出敏感值）：
-1. **Claude Code**：缓存、日志、`.credentials.json`、`.claude/policy-limits.json*`、`.claude/remote-settings.json*`、`~/.config/claude-code`、`~/.claude.json`（及 `~/.claude/.claude.json`、`.claude/backups`）中的 27 个账号/隐藏缓存键与 `userID`/`machineID`/`anonymousId`。
-2. **Claude Desktop**：可再生缓存、`Cookies`/`Local Storage`/`Session Storage`/`IndexedDB`/`Preferences`/`TransportSecurity`/`WebStorage`/`DIPS`、`ant-did`/`ant-device-registry.json`、`config.json` 账号键、以及 `Claude-3p`、`HTTPStorages`、`WebKit`、`ByHost/*.plist`、`com.anthropic.claudefordesktop.plist`、`savedState`。
-3. **macOS 登录钥匙串**：仅列服务名，检查 `Claude Code-credentials`、`Claude Safe Storage`、`Claude Code-write-check` 及其他带 `claude`/`anthropic` 的登录钥匙串项。
-4. **全浏览器只读盘点**：扫描 Chrome（`Default` 及所有 `Profile N`）、Edge、Arc、Brave、Safari 中命中 `claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com` 的站点存储以及 Claude 官方 Chrome 扩展（`fcoeoabgfenejglbffodgkkbkcdhcgfn`）。
-5. **Shell 环境变量**：扫描 `.zshrc`、`.zprofile`、`.bashrc`、`.bash_profile` 中 `ANTHROPIC_`、`CLAUDE_` 变量名。
-6. **IDE 插件与第三方客户端**：检查 VS Code、Cursor、Windsurf 的 Claude 扩展，以及 OpenBot、Orca 等客户端的提醒。
+向用户汇报时，用简短清晰的清单说明查到了哪几类残留（不贴原始 JSON，也不打印任何密码/密钥）：
+1. **命令行版 Claude（Claude Code）**：旧账号登录信息、缓存和设备记录；
+2. **桌面版 Claude 客户端**：旧账号登录状态、缓存和设备信息；
+3. **苹果系统钥匙串**：记住的旧 Claude 密码/登录凭据；
+4. **浏览器**：Chrome / Edge / Arc / Brave / Safari 里残留的 Claude 和付款网站登录数据；
+5. **电脑环境变量与其他软件**：终端配置文件里残余的旧密钥设置，以及编辑器插件/第三方客户端的旧登录状态。
 
-### 第 2 步：退出 Claude 并在真实终端执行彻底清理
+同时明确向用户承诺：**聊天记录、自己配的指令/插件、电脑里的项目代码、浏览器收藏夹和其他网站密码，一个都不会动。**
 
-向用户展示第 1 步扫出的清单并说明本次换号彻底清理会执行的动作：
-- 清理 Claude Code & Desktop 全部可再生缓存、策略/远端配置缓存（`policy-limits.json*`、`remote-settings.json*`）、`~/.config/claude-code` 与日志；
-- 清理 `.claude/.credentials.json` 及 `~/.claude.json`（含 `~/.claude/.claude.json` 与 `.claude/backups` 滚动备份）里的 27 个账号/隐藏缓存键与 `firstStartTime`；
-- 轮换 `~/.claude.json`（含 `~/.claude/.claude.json` 及滚动备份）里的 `userID`、`machineID`、`anonymousId`；
-- 定向清理 Claude Desktop 的 `Cookies`、`Local Storage`、`Session Storage`、`IndexedDB`、`Network`、`Preferences`、`TransportSecurity`、`WebStorage`、`DIPS`、`ant-did`、`ant-device-registry.json`、`config.json` 账号键，以及 `Claude-3p`、`HTTPStorages`、`WebKit`、`ByHost/*.plist`、`.plist`、`savedState`（**100% 保留 `claude_desktop_config.json` 与本地会话**）；
-- 自动删除 macOS 登录钥匙串中的 3 条标准项：`Claude Code-credentials`、`Claude Safe Storage`、`Claude Code-write-check`（绝不读取其密码值）；若第 1 步审计发现其他自定义含 `claude`/`anthropic` 的钥匙串条目，提示用户在「钥匙串访问」中手动核对删除。
+### 第 2 步：退出软件 → 确认后先备份再清理
 
-请用户先正常退出 Claude Desktop、Claude Code 进程，**以及 Chrome / Edge / Arc / Brave**（如果浏览器已退出，脚本会自动备份并精准清理 5 个目标域名的 Cookies 与 IndexedDB，绝不碰书签/密码和其他网站；未退出则安全跳过不强杀），然后在真实终端运行（**禁止用管道 `echo 确认 | ...` 绕过人工确认**）：
+先让用户正常关闭 Claude 客户端、命令行版 Claude，以及 Chrome / Edge / Arc / Brave（**关掉浏览器后，工具能自动把里面的 Claude/付款网站记录顺手清掉，书签密码和其他网站完全不受影响**；没关也没关系，会自动跳过）。
+
+然后请用户在终端里运行清理命令，并手动输入 **`确认`**（不能跳过人工确认）：
 
 ```bash
 python3 scripts/cleanup.py --apply
 ```
 
-用户在终端输入 `确认` 后执行备份与清理。结束后向用户汇报备份目录、废纸篓批次路径、已清理/轮换项以及任何失败或跳过项。
+脚本会自动完成以下动作（给用户说明白即可，不用讲底层细节）：
+- **先留后路**：动任何文件前先自动存一份备份，删掉的东西也只放进废纸篓，随时能找回；
+- **清掉旧号痕迹**：退出旧账号、清干净本地缓存和设备记录，并给电脑换一套新的设备编号，避免新号被认成老号；
+- **清理系统密码记录**：自动删掉系统钥匙串里常见的 3 条旧 Claude 登录记录（如果第 1 步还查到其他带 `claude`/`anthropic` 的自定义记录，提醒用户打开「钥匙串访问」手动删一下）；
+- **自动清理已关闭浏览器的旧记录**：只清 Claude 和付款相关网站，收藏夹、密码和其他网站原封不动。
 
-### 第 3 步：彻底隔离浏览器（不要只点“退出登录”）与周边核对
+清完后用几句大白话告诉用户：清理成功了、备份存在哪、有没有哪项被跳过（比如当时浏览器没关）。
 
-已退出的 Chrome / Edge / Arc / Brave 的目标域名 Cookies 与 IndexedDB 已由脚本自动清理完毕（收藏夹、密码与其他网站 100% 保留）。阅读 [`references/browser-cleanup.md`](references/browser-cleanup.md) 引导用户二选一并核对 Google 登录态：
-- **首选最稳做法：新建独立浏览器 Profile**。在 Chrome / Edge 右上角点头像 →「添加」一个新的用户资料，以后这个新资料**只登新的 Claude 账号**，不和旧号混用；
-- **如果必须在原浏览器里用：彻底清站点数据**。打开浏览器设置 → 隐私与安全 → 第三方/站点数据（如 `chrome://settings/content/all`），分别搜索 `claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com`（含 Stripe Link），把 **Cookie、LocalStorage、IndexedDB、Service Worker** 全部删干净，**然后重启浏览器**；
-- **核对 Google 登录态**：如果之前是用旧 Gmail 一键登录的，确保在新浏览器 Profile（或原浏览器）里**不要再登录那个被封过的旧 Google 账号**；
-- 如用过 Safari，在 Safari 设置 → 隐私 → 管理网站数据中删除上述域名；
-- 若审计到 `.zshrc` 环境变量或 VS Code / Cursor / OpenBot 等插件授权，一并提醒退出或清理。
+### 第 3 步：彻底隔离浏览器（别只点“退出登录”）
 
-### 第 4 步：复查、换号前体检与（可选）安装断网保护
+阅读 [`references/browser-cleanup.md`](references/browser-cleanup.md)，用通俗的话给用户两个选法，并提醒检查旧谷歌账号：
+- **最省心、最稳的做法（推荐）**：直接在 Chrome 或 Edge 右上角点头像 →「添加」新建一个浏览器分身（新用户资料），以后这个新分身**只用来登新的 Claude 账号**，彻底和旧号隔开；
+- **如果必须留在原来的浏览器里用**：打开浏览器设置 → 隐私与安全 → 网站数据，依次搜索 `claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com`，把搜出来的全部点垃圾桶删掉，**然后彻底关掉浏览器重新打开**；
+- **检查一下谷歌账号**：如果以前是用旧 Gmail 一键登录的，千万别在新浏览器分身里再登那个被封过的旧谷歌账号；
+- 如果用过 Safari，也按同样方法在 Safari 设置 → 隐私 → 管理网站数据里删掉这几个网站；
+- 如果第 1 步查到终端里有旧环境变量，或 VS Code / Cursor 等软件登过旧号，顺手提醒退一下。
 
-阅读 [`references/post-clean-checklist.md`](references/post-clean-checklist.md) 引导用户完成收尾：
-1. **二次只读复查**：再次运行 `python3 scripts/cleanup.py --audit` 确认残留已清净。
-2. **登新号前 4 项网络自检**：换新 IP（独享家宽/静态住宅）、关闭 IPv6、打开代理 TUN 模式、在 `https://ip.net.coffee/claude` 与 `https://test-ipv6.com` 核对无泄露且终端 `curl -s https://ipinfo.io/json` 与浏览器出口完全一致。
-3. **（可选）询问用户是否需要安装随附的断网保护工具 `Claude NetGuard`**：
-   - **不要默认自动打开安装包**，先询问用户是否需要安装断网保护；如果用户只做本地清理或已有其他防护，直接跳过本步即可。
-   - 若用户需要，再运行 `open "assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg"` 打开镜像（支持 Apple Silicon 与 Intel，内含图形化安装器与一键卸载器），引导其双击安装器完成安装。
-4. **提醒后续销毁备份**：新号正常稳定使用后，提醒用户自行删掉 `~/ClaudeBackups/claude-account-clean-*` 并清空废纸篓，避免旧凭据长期留在磁盘。
+### 第 4 步：再查一遍确认干净 + 换新网络 +（可选）断网保护
 
-### 第 5 步：用完即走（移除本一次性 Skill）
+阅读 [`references/post-clean-checklist.md`](references/post-clean-checklist.md) 陪用户收尾：
+1. **再扫一遍确认清干净**：重新跑一次 `python3 scripts/cleanup.py --audit`，用白话确认旧痕迹都清掉了。
+2. **登新号前 4 个必查项**：
+   - 换掉之前出事的节点 IP 和旧付款卡（别用同一张卡和同一个旧节点）；
+   - 打开 `https://ip.net.coffee/claude` 确认新网络干干净净、没泄露国内地址；
+   - 确认 IPv6 已关闭（打开 `https://test-ipv6.com` 测一下）；
+   - 代理打开 TUN 模式，确认终端和浏览器出去的是同一个海外 IP。
+3. **（可选）问一句要不要装防断网保护工具**：
+   - **不要直接帮用户打开安装包**，先用大白话问一句：“另外这里附带了一个免费防断网小工具（Claude NetGuard），平时梯子突然断了会自动拦住 Claude 防止泄露真实 IP，你需要装吗？只需要清场的话跳过就行。”
+   - 用户说要装，再运行 `open "assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg"` 引导双击安装。
+4. **过几天记得清备份**：提醒用户新号稳稳用上几天后，把 `~/ClaudeBackups/` 里的旧备份删掉并清空废纸篓。
 
-本 Skill 属于一次性清理工具，全部清理与复查完成后即可移除，避免常驻占用 AI 上下文（如果刚才安装了 `Claude NetGuard`，它已独立安装到系统，移除本 Skill 不影响其运行）：
+### 第 5 步：用完就能卸，不占地方
+
+清完环境后，这个一次性清理工具就可以卸掉了（如果刚才装了防断网小工具，它会独立留在顶部菜单栏继续保护，不受影响）：
 
 ```bash
 npx skills remove claude-account-clean

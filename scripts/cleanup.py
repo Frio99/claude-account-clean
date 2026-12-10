@@ -824,13 +824,13 @@ def main() -> None:
     if not sys.stdin.isatty():
         raise RuntimeError("执行 --apply 需要真实终端交互，不接受管道确认。")
 
-    print("\n--- 换号彻底清理前确认 ---")
-    print("• 所有变更项会先做 SHA-256 备份到 ~/ClaudeBackups/，移除项移入 ~/.Trash/。")
-    print("• 对话历史、CLAUDE.md、Skills、Hooks、MCP 与项目代码完全保留。")
-    print("• 本次将退出 CLI/Desktop 登录态、清 Desktop Cookie/存储/设备记录、轮换 userID/machineID、删除 3 条 Claude 登录钥匙串。")
-    print("• 已退出的 Chrome/Edge/Arc/Brave 会自动定向删除 claude/anthropic/stripe/link 的 Cookies 与 IndexedDB（书签、密码和其他网站 100% 保留）。")
-    if input("确认按上述清单执行，请输入 确认：").strip() not in ("确认", "CONFIRM"):
-        print("已取消，未修改任何数据。")
+    print("\n--- 清理前最后确认 ---")
+    print("• 放心，动任何文件前都会先存一份备份到 ~/ClaudeBackups/，删掉的文件也只放进废纸篓，随时能找回。")
+    print("• 你的聊天记录、写过的指令/插件（CLAUDE.md、Skills、MCP）以及电脑里的项目代码，一个都不会删。")
+    print("• 接下来会退出旧 Claude 登录态、清干净缓存和旧设备记录、给电脑换新设备编号，并删掉系统钥匙串里 3 条旧登录凭据。")
+    print("• 已经退出的 Chrome / Edge / Arc / Brave 会自动清掉 Claude 和付款网站的残留记录（收藏夹、密码和其他网站 100% 保留）。")
+    if input("确认开始清理，请输入 确认：").strip() not in ("确认", "CONFIRM"):
+        print("已取消，电脑上没有任何文件被改动。")
         return
 
     result = apply_plan(home)

@@ -1,78 +1,59 @@
 # claude-account-clean
 
-面向 macOS 的 **Claude 换号彻底清理 Skill**（可选随附 `Claude NetGuard v2.0.4` 断网保护安装包）。
+**macOS 专用的 Claude 换号清场小助手**（可选附带防断网小工具 `Claude NetGuard`）。
 
-专为「换号清场 / 账号受限后重开本机环境」设计：默认先只读盘点、确认后先备份再彻底清理，同时严格保护你的对话历史、`CLAUDE.md`、Skills、Hooks、MCP 配置和项目代码。
+老号受限后准备换新号，最怕电脑里留着旧账号的登录记录和设备痕迹，导致新号刚登上去就被关联。这个工具帮你把旧痕迹清干净，同时完好保留你自己的重要资料。
 
-## 核心特性
+## 它能帮你做什么？
 
-- **默认只读盘点（零改动）**：只看不删，一键盘点 Claude Code、Claude Desktop、macOS 登录钥匙串、全浏览器（Chrome 多 Profile / Edge / Arc / Brave / Safari）、Shell 环境变量和 IDE 插件，绝不打印任何 Token 或 Cookie 值。
-- **一键换号彻底清**：
-  - 清理 Claude Code 缓存、日志、`policy-limits.json*`、`remote-settings.json*`、`~/.config/claude-code`、CLI 凭证和 `~/.claude.json`（含 `~/.claude/.claude.json` 与滚动备份）里 27 个账号/隐藏缓存字段，并轮换 `userID`/`machineID`/`anonymousId`；
-  - 定向清理 Claude Desktop 的 `Cookies`、`Local Storage`、`Session Storage`、`IndexedDB`、`ant-did`、`ant-device-registry.json` 及隐藏系统目录（`HTTPStorages`、`WebKit`、`ByHost`、`Claude-3p`），同时 **100% 保留 `claude_desktop_config.json` MCP 配置和本地会话**；
-  - 自动清理 macOS 登录钥匙串里的 3 条 Claude 凭据（`Claude Code-credentials`、`Claude Safe Storage`、`Claude Code-write-check`）；
-  - **浏览器彻底隔离**：退出 Chrome / Edge / Arc / Brave 后自动备份并精准清理 `claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com` 的 Cookies 与 IndexedDB（**书签/收藏夹、密码和其他网站登录态 100% 保留**），并配套「首选新建独立 Profile + 核对旧 Google 登录态」与「原浏览器彻底清理 LocalStorage / Service Worker 并重启」双方案指引。
-- **安全可回滚**：写入前先做 SHA-256 完整备份到 `~/ClaudeBackups/`（权限 `0700`），移除项只进入时间戳废纸篓，绝不直接 `rm -rf`，且必须在真实终端输入 `确认` 才执行。
-- **可选随附断网保护安装包**：`assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg`（Universal 通用版，含图形化安装器与一键卸载器），清完环境后按需决定是否安装，不强制。
+- **先查再动，心里有底**：第一步只扫描、不改电脑里任何文件，先用大白话告诉你电脑上还留着哪些旧号痕迹。
+- **该留的一个不删**：你的历史聊天记录、`CLAUDE.md`、自己装的 Skills/插件、MCP 配置、电脑里的项目代码，以及浏览器的收藏夹、密码和其他网站登录状态，**全部原封不动保留**。
+- **该清的清彻底**：
+  - 清掉命令行版和桌面版 Claude 的旧账号登录信息、缓存和设备记录，并给电脑换一套全新的设备编号；
+  - 清掉苹果系统钥匙串里记住的旧 Claude 密码凭据；
+  - 退出 Chrome / Edge / Arc / Brave 后，自动清掉 Claude 和付款网站（`claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com`）的残留数据，不动其他任何网站；
+  - 配套图文步骤帮你彻底隔离浏览器（推荐新建浏览器分身）并检查旧谷歌账号登录态。
+- **有备份、可反悔**：改任何文件前都会先自动备份到 `~/ClaudeBackups/`，删掉的东西也只放进废纸篓，不会直接永久删除；而且必须在终端亲手输入 `确认` 才会开始。
+- **可选附带防断网工具**：内置 `assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg`（兼容 M 系列和 Intel Mac），梯子突然断线时自动拦住 Claude 防止裸连国内网络。不需要的话直接跳过即可。
 
-## 目录结构
+## 怎么用？（30 秒上手）
 
-```text
-claude-account-clean/
-├── SKILL.md                                           # Agent 主指令
-├── README.md                                          # 使用说明
-├── scripts/
-│   └── cleanup.py                                     # macOS 只读审计与换号彻底清理脚本
-├── references/
-│   ├── browser-cleanup.md                             # 全浏览器（含 Stripe Link）定向清理指南
-│   └── post-clean-checklist.md                        # 复查、4 项网络自检与 NetGuard 安装引导
-├── assets/
-│   └── Claude-NetGuard-v2.0.4-macOS-Universal.dmg     # 断网保护安装包（含卸载器）
-└── tests/
-    └── test_cleanup.py                                # 自动化单元测试
-```
+### 方式 1：让 AI 助手帮你一步步做（推荐）
 
-## 安装与使用
+先安装这个小助手（**不要用 Claude Code 自己清自己**，在 Codex、Gemini 或其他 AI 助手里操作）：
 
-### 方式 1：一行命令安装 Skill（推荐）
 ```bash
 npx skills add Frio99/claude-account-clean
 ```
 
-安装完成后，在 Codex、Gemini 或其他 AI 助手里直接说：
+装完直接跟 AI 说：
 
-> 用 `claude-account-clean` 帮我盘点并清理本机 Claude 残留。
+> 用 `claude-account-clean` 帮我检查并清理电脑上的旧 Claude 残留。
 
-*(注意：不要用正在运行中的 Claude Code 自己清理自己，请切换到 Codex、Gemini 或直接打开 macOS 终端操作；最后的断网保护工具为可选步骤，按需决定是否安装。)*
+AI 会按步骤陪你完成：**先只查不删 → 你确认后自动备份清理 → 浏览器隔离指引 → 复查确认清干净 → 问你要不要装防断网工具**。
 
-### 方式 2：直接在 macOS 终端运行脚本
+### 方式 2：自己直接在终端跑
 
 ```bash
-# 1. 只读盘点（零改动，先看清单）
+# 第 1 步：只扫描看看有哪些残留（不改动任何文件）
 python3 scripts/cleanup.py --audit
 
-# 2. 执行换号彻底清理（需在终端输入 确认）
+# 第 2 步：确认无误后开始备份并清理（需输入 确认）
 python3 scripts/cleanup.py --apply
 
-# 3.（可选）按需打开随附断网保护工具安装包
+# 第 3 步（可选）：需要防断网保护再打开这个安装包
 open assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg
 ```
 
-## 运行单元测试
+## 用完就能卸，不占地方
 
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-## 边界说明
-
-- 本工具仅整理本机数据与协助搭建防漏环境，不能解除平台已生效的账号封禁，也无法重置受 Apple 签名保护的硬件安全区密钥。
-- 已退出的 Chrome / Edge / Arc / Brave 会自动精准清理目标域名的 Cookies 与 IndexedDB（先备份、逐条校验不误删其他网站，不碰书签与密码）；LocalStorage 和 Safari 提供分步补清指引。
-
-## 用完即走
-
-本 Skill 属于一次性清理工具，清完旧号残留并装好断网保护后，可以直接卸载本 Skill，不占日常 AI 上下文（已安装的 `Claude NetGuard` 断网保护会继续独立运行）：
+清完旧号残留后，可以直接把这个一次性清理助手卸掉（如果刚才装了防断网小工具，它会独立留在顶部菜单栏继续守护，不受影响）：
 
 ```bash
 npx skills remove claude-account-clean
 ```
+
+## 提前说明两个边界
+
+- 本工具只负责把电脑本地的旧痕迹清干净、帮你搭好干净的换号环境，**没法把已经封掉的老号解封**。
+- 新号稳定使用几天确认不需要恢复备份后，记得手动删掉 `~/ClaudeBackups/` 里的旧备份并清空废纸篓。
