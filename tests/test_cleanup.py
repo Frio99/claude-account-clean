@@ -30,6 +30,11 @@ class TestCleanup(unittest.TestCase):
         (home / ".claude/cache").mkdir(parents=True)
         (home / ".claude/cache/a.bin").write_bytes(b"123")
         (home / ".claude/.credentials.json").write_text('{"token":"secret"}', encoding="utf-8")
+        (home / ".claude/policy-limits.json").write_text('{"limit":1}', encoding="utf-8")
+        (home / ".claude/policy-limits.json.signature.json").write_text('{"sig":"x"}', encoding="utf-8")
+        (home / ".claude/remote-settings.json").write_text('{}', encoding="utf-8")
+        (home / ".config/claude-code").mkdir(parents=True)
+        (home / ".config/claude-code/auth.json").write_text('{"old":true}', encoding="utf-8")
         (home / ".claude/backups").mkdir(parents=True)
 
         claude_json = {
@@ -42,6 +47,7 @@ class TestCleanup(unittest.TestCase):
             "projects": {"/tmp/repo": {"hasTrustDialogAccepted": True}},
         }
         (home / ".claude.json").write_text(json.dumps(claude_json), encoding="utf-8")
+        (home / ".claude/.claude.json").write_text(json.dumps(claude_json), encoding="utf-8")
         (home / ".claude/backups/.claude.json.backup.1").write_text(json.dumps(claude_json), encoding="utf-8")
 
         # Desktop targets + protected files
@@ -100,6 +106,10 @@ class TestCleanup(unittest.TestCase):
             self.assertFalse((desk / "Local Storage").exists())
             self.assertFalse((desk / "ant-did").exists())
             self.assertFalse((home / "Library/HTTPStorages/com.anthropic.claudefordesktop").exists())
+            self.assertFalse((home / ".claude/policy-limits.json").exists())
+            self.assertFalse((home / ".claude/policy-limits.json.signature.json").exists())
+            self.assertFalse((home / ".claude/remote-settings.json").exists())
+            self.assertFalse((home / ".config/claude-code").exists())
             # Protected CLI assets preserved
             self.assertTrue((home / ".claude/skills/my-skill/SKILL.md").exists())
             self.assertTrue((home / ".claude/projects/demo/chat.jsonl").exists())
@@ -112,14 +122,19 @@ class TestCleanup(unittest.TestCase):
             dcfg = json.loads((desk / "config.json").read_text(encoding="utf-8"))
             self.assertNotIn("oauth:tokenCache", dcfg)
             self.assertEqual(dcfg["theme"], "dark")
-            # .claude.json and backup rotated identically
+            # .claude.json, .claude/.claude.json, and backup rotated identically
             cj = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
+            cj_inner = json.loads((home / ".claude/.claude.json").read_text(encoding="utf-8"))
             bk = json.loads((home / ".claude/backups/.claude.json.backup.1").read_text(encoding="utf-8"))
             self.assertNotEqual(cj["userID"], "a" * 64)
+            self.assertEqual(cj["userID"], cj_inner["userID"])
             self.assertEqual(cj["userID"], bk["userID"])
+            self.assertEqual(cj["machineID"], cj_inner["machineID"])
             self.assertEqual(cj["machineID"], bk["machineID"])
+            self.assertEqual(cj["anonymousId"], cj_inner["anonymousId"])
             self.assertEqual(cj["anonymousId"], bk["anonymousId"])
             self.assertNotIn("firstStartTime", cj)
+            self.assertNotIn("oauthAccount", cj_inner)
             # Backup directory exists with hashes.json and report.json
             bdir = Path(report["backup_dir"])
             self.assertTrue((bdir / "hashes.json").is_file())

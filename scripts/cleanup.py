@@ -50,6 +50,8 @@ SAFE_MOVE_RELATIVE = [
     )
 ]
 SAFE_MOVE_GLOBS = [
+    ".claude/policy-limits.json*",
+    ".claude/remote-settings.json*",
     "Library/Caches/com.anthropic.claudefordesktop*",
     "Library/Logs/DiagnosticReports/Claude*",
     "Library/Application Support/CrashReporter/Claude*",
@@ -105,6 +107,7 @@ FULL_MOVE_RELATIVE = [
     "Library/WebKit/com.anthropic.claudefordesktop",
     "Library/Preferences/com.anthropic.claudefordesktop.plist",
     "Library/Saved Application State/com.anthropic.claudefordesktop.savedState",
+    ".config/claude-code",
 ]
 FULL_MOVE_GLOBS = [
     "Library/Preferences/ByHost/com.anthropic.claudefordesktop*.plist",
@@ -588,8 +591,11 @@ def build_plan(home: Path) -> dict[str, object]:
             if p.exists() or p.is_symlink():
                 move_candidates.append(safe_path(resolved_home, p))
 
-    # 4. JSON edits (.claude.json, backups, Desktop config.json)
-    json_targets: list[tuple[Path, bool]] = [(resolved_home / ".claude.json", True)]
+    # 4. JSON edits (.claude.json, .claude/.claude.json, backups, Desktop config.json)
+    json_targets: list[tuple[Path, bool]] = [
+        (resolved_home / ".claude.json", True),
+        (resolved_home / ".claude/.claude.json", True),
+    ]
     backups_dir = resolved_home / ".claude/backups"
     if backups_dir.is_dir() and not backups_dir.is_symlink():
         for b in sorted(backups_dir.glob(".claude.json.backup.*")):
@@ -793,7 +799,7 @@ def run_audit(home: Path) -> dict[str, object]:
         "bundled_netguard_dmg": str(dmg_path) if dmg_path.exists() else None,
         "limitations": [
             "受 Apple 签名保护的硬件密钥（如 Q6L2SF6YDW.com.anthropic.claude.hwkey）无法由外部脚本重置",
-            "关闭 Chrome/Edge/Arc/Brave 后，脚本会自动定向清理 5 个目标域名的 Cookies 与 IndexedDB（绝不碰书签、密码和其他网站）；LocalStorage 与 Safari 请按 references/browser-cleanup.md 快速补清",
+            "关闭 Chrome/Edge/Arc/Brave 后，脚本会自动定向清理 5 个目标域名的 Cookies 与 IndexedDB（绝不碰书签、密码和其他网站）；LocalStorage、Service Worker、新建独立 Profile 及 Safari 请按 references/browser-cleanup.md 处理",
         ],
     }
 

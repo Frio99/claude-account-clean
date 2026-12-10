@@ -20,34 +20,42 @@
 
 ---
 
-## 二、分浏览器操作路径
+## 二、彻底隔离浏览器（不要只点“退出登录”）
 
-### 1. Google Chrome（务必逐个 Profile 检查：`Default`、`Profile 1`、`Profile 2`…）
+### 方案 A（首选最稳做法）：新建独立浏览器 Profile
+
+- 在 **Chrome / Edge** 右上角点头像 → **「添加」**一个新的用户资料，以后这个新资料**只登新的 Claude 账号**，不和旧号混用。
+- **核对 Google 登录态**：如果之前是用旧 Gmail 一键登录的，确保在新浏览器 Profile 里**不要再登录那个被封过的旧 Google 账号**。
+
+### 方案 B（如果必须在原浏览器里用）：彻底清站点数据并重启浏览器
+
+#### 1. Google Chrome（务必逐个 Profile 检查：`Default`、`Profile 1`、`Profile 2`…）
 
 1. 先关闭所有打开的 `claude.ai`、`anthropic.com`、`stripe.com` 标签页。
-2. 地址栏直接打开：
+2. 打开 **浏览器设置 → 隐私与安全 → 第三方/站点数据**，或地址栏直接打开：
    ```text
    chrome://settings/content/all
    ```
-3. 在右上角搜索框依次输入并删除（点右侧垃圾桶图标）：
+3. 在右上角搜索框依次输入并删除（点右侧垃圾桶图标），把 **Cookie、LocalStorage、IndexedDB、Service Worker** 全部删干净：
    - `claude.ai`
    - `claude.com`
    - `anthropic.com`
-   - `stripe.com`
+   - `stripe.com`（包含 Stripe Link）
    - `link.com`
 4. **检查 Claude 官方扩展**：
    - 打开 `chrome://extensions`，查看是否安装了 Claude 扩展（已知官方扩展 ID：`fcoeoabgfenejglbffodgkkbkcdhcgfn`）。
    - 如果换新号，建议先移除扩展或等清完后再重装。
-5. **无需新建 Chrome Profile**：
-   - 在 `chrome://settings/content/all` 里删完上述 5 个域名后，原地继续使用原 Profile 即可，完全不影响你的收藏夹/书签、已存密码和常用扩展。
+5. **核对 Google 登录态 & 重启浏览器**：
+   - 确认不要再用被封过的旧 Gmail 一键登录 Claude；
+   - 删完站点数据后**彻底退出并重启浏览器**（不影响你的收藏夹/书签、已存密码和其他网站）。
 
-### 2. Edge / Arc / Brave（Chromium 内核）
+#### 2. Edge / Arc / Brave（Chromium 内核）
 
-- **Edge**：地址栏打开 `edge://settings/content/all`，同样搜索并删掉上述 5 个域名。
-- **Brave**：地址栏打开 `brave://settings/content/all`，搜索并删掉上述 5 个域名。
-- **Arc**：菜单栏 **Arc → 设置 → 隐私设置** 或在地址栏打开 `chrome://settings/content/all` 按域名清理；同时检查不同的 Space/Profile。
+- **Edge**：打开设置 → 隐私、搜索和服务 → 站点数据（或 `edge://settings/content/all`），搜索并删掉上述 5 个域名的 Cookie、LocalStorage、IndexedDB、Service Worker，然后重启浏览器。
+- **Brave**：地址栏打开 `brave://settings/content/all`，同样搜索并删掉上述 5 个域名后重启浏览器。
+- **Arc**：菜单栏 **Arc → 设置 → 隐私设置** 或在地址栏打开 `chrome://settings/content/all` 按域名清理；同时检查不同的 Space/Profile，清完重启。
 
-### 3. Safari 浏览器（macOS）
+#### 3. Safari 浏览器（macOS）
 
 1. 打开 **Safari → 设置（`Cmd + ,`）→ 隐私 → 管理网站数据…**。
 2. 在右上角搜索框依次输入并选中移除：
