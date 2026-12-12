@@ -14,7 +14,7 @@
   - 退出 Chrome / Edge / Arc / Brave 后，自动清掉 Claude 和付款网站（`claude.ai`、`claude.com`、`anthropic.com`、`stripe.com`、`link.com`）的残留数据，不动其他任何网站；
   - 配套图文步骤帮你彻底隔离浏览器（推荐新建浏览器分身）并检查旧谷歌账号登录态。
 - **有备份、可反悔**：改任何文件前都会先自动备份到 `~/ClaudeBackups/`，删掉的东西也只放进废纸篓，不会直接永久删除；而且必须在终端亲手输入 `确认` 才会开始。
-- **可选附带防断网工具**：内置 `assets/Claude-NetGuard-v2.0.5-macOS-Universal.dmg`（兼容 M 系列和 Intel Mac），梯子突然断线时自动拦住 Claude 防止裸连国内网络。不需要的话直接跳过即可。
+- **可选附带防断网工具**：内置 `assets/Claude-NetGuard-v2.0.6-macOS-Universal.dmg`（兼容 M 系列和 Intel Mac），梯子突然断线时自动拦住 Claude 防止裸连国内网络。不需要的话直接跳过即可。
 
 ## 怎么用？（30 秒上手）
 
@@ -42,7 +42,7 @@ python3 scripts/cleanup.py --audit
 python3 scripts/cleanup.py --apply
 
 # 第 3 步（可选）：需要防断网保护再打开这个安装包
-open assets/Claude-NetGuard-v2.0.5-macOS-Universal.dmg
+open assets/Claude-NetGuard-v2.0.6-macOS-Universal.dmg
 ```
 
 ## 用完就能卸，不占地方
