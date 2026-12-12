@@ -778,7 +778,7 @@ def run_audit(home: Path) -> dict[str, object]:
     resolved_home = home.resolve()
     plan = build_plan(resolved_home)
     skill_root = Path(__file__).resolve().parent.parent
-    dmg_path = skill_root / "assets" / "Claude-NetGuard-v2.0.4-macOS-Universal.dmg"
+    dmg_path = skill_root / "assets" / "Claude-NetGuard-v2.0.5-macOS-Universal.dmg"
     return {
         "mode": "audit",
         "running_under_claude_code": running_under_claude(),

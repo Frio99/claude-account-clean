@@ -31,7 +31,7 @@
 
 ---
 
-## 三、可选：安装随附的断网保护工具（Claude NetGuard v2.0.4）
+## 三、可选：安装随附的断网保护工具（Claude NetGuard v2.0.5）
 
 > **本步骤完全可选**：如果你只需要清理本机旧账号残留，或已经装了其他断网保护工具，直接跳过本节即可。
 
@@ -39,7 +39,7 @@
 电脑休眠唤醒、节点断线重连或代理软件崩溃的那 1～2 秒内，Claude 后台进程和网页标签页仍会自动发送心跳请求，容易通过本地 Wi-Fi 直连把真实国内 IP 写入账号风控日志。
 
 本 Skill 已随附最新修复版断网保护工具：
-- 安装镜像路径：`assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg`
+- 安装镜像路径：`assets/Claude-NetGuard-v2.0.5-macOS-Universal.dmg`
 - 支持架构：Apple Silicon（M1/M2/M3/M4）+ Intel 通用版（macOS 13+）
 - 镜像内含：图形化安装器（`.pkg`）、图形化一键卸载器（`卸载 Claude NetGuard.app`）与使用说明。
 
@@ -47,7 +47,7 @@
 
 1. 打开内置 DMG 镜像：
    ```bash
-   open "assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg"
+   open "assets/Claude-NetGuard-v2.0.5-macOS-Universal.dmg"
    ```
 2. 在弹出的磁盘窗口中，双击 **「安装 Claude NetGuard.pkg」**，按提示输入 Mac 开机密码完成安装。
 3. 安装完成后，顶部菜单栏会出现状态指示灯：

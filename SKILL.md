@@ -5,7 +5,7 @@ description: 在 macOS 上做 Claude 换号彻底清场：先只读盘点、再�
 
 # Claude 换号彻底清理（macOS）
 
-本 Skill 专用于 macOS 上**换新 Claude 账号前的彻底清场**，只保留一套完整的彻底清理流程（先只读盘点、确认后先备份再清理）；另外**可选随附** `Claude NetGuard v2.0.4` 断网保护安装包，用户按需决定是否安装。
+本 Skill 专用于 macOS 上**换新 Claude 账号前的彻底清场**，只保留一套完整的彻底清理流程（先只读盘点、确认后先备份再清理）；另外**可选随附** `Claude NetGuard v2.0.5` 断网保护安装包，用户按需决定是否安装。
 
 ## 沟通原则（非常重要：全程说人话）
 
@@ -86,7 +86,7 @@ python3 scripts/cleanup.py --apply
    - 代理打开 TUN 模式，确认终端和浏览器出去的是同一个海外 IP。
 3. **（可选）问一句要不要装防断网保护工具**：
    - **不要直接帮用户打开安装包**，先用大白话问一句：“另外这里附带了一个免费防断网小工具（Claude NetGuard），平时梯子突然断了会自动拦住 Claude 防止泄露真实 IP，你需要装吗？只需要清场的话跳过就行。”
-   - 用户说要装，再运行 `open "assets/Claude-NetGuard-v2.0.4-macOS-Universal.dmg"` 引导双击安装。
+   - 用户说要装，再运行 `open "assets/Claude-NetGuard-v2.0.5-macOS-Universal.dmg"` 引导双击安装。
 4. **过几天记得清备份**：提醒用户新号稳稳用上几天后，把 `~/ClaudeBackups/` 里的旧备份删掉并清空废纸篓。
 
 ### 第 5 步：用完就能卸，不占地方
